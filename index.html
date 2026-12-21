@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistente Virtual de Suporte de TI</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--borda:#30363d;--texto:#e6edf3;--muted:#8b949e;--azul:#58a6ff;--verde:#3fb950}
+  *{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{background:var(--bg);color:var(--texto);max-width:760px;margin:auto;padding:24px 16px;display:flex;flex-direction:column;height:100dvh}
+  h1{font-size:1.4rem}.sub{color:var(--muted);font-size:.9rem;margin:4px 0 16px}
+  #chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+  .msg{max-width:82%;padding:11px 15px;border-radius:16px;line-height:1.45;white-space:pre-line}
+  .bot{background:var(--card);border:1px solid var(--borda);border-bottom-left-radius:4px;align-self:flex-start}
+  .eu{background:var(--azul);color:#0d1117;border-bottom-right-radius:4px;align-self:flex-end;font-weight:500}
+  .opcoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .opcoes button,.atalhos button{background:transparent;color:var(--azul);border:1px solid var(--azul);border-radius:99px;padding:7px 14px;cursor:pointer;font-size:.9rem}
+  .opcoes button:hover,.atalhos button:hover{background:var(--azul);color:#0d1117}
+  .atalhos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}
+  form{display:flex;gap:8px}
+  input{flex:1;background:var(--card);border:1px solid var(--borda);border-radius:10px;color:var(--texto);padding:12px 14px;font-size:1rem}
+  form button{background:var(--verde);border:0;border-radius:10px;padding:0 20px;font-weight:700;cursor:pointer;color:#0d1117}
+  footer{color:var(--muted);font-size:.82rem;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>🤖 Assistente Virtual de Suporte de TI</h1>
+<div class="sub">Triagem automática dos problemas mais comuns, com roteiro de troubleshooting passo a passo. Sem IA externa: árvore de decisão + reconhecimento de palavras-chave em JavaScript puro.</div>
+<div id="chat"></div>
+<div class="atalhos" id="atalhos"></div>
+<form id="form"><input id="entrada" placeholder="Descreva o problema… ex.: estou sem internet" autocomplete="off"><button>Enviar</button></form>
+<footer>Projeto de portfólio de João Victor Guedes de Souza · suporte de TI, Osasco/SP</footer>
+<script>
+const FLUXOS={
+  internet:{titulo:"Sem internet",chaves:["internet","rede","wifi","wi-fi","sem conexão","nao navega","não navega"],
+    passos:[
+      {pergunta:"Vamos isolar o problema. Outros aparelhos aí também estão sem internet, ou só o seu?",
+       opcoes:[["Todos sem internet","geral"],["Só o meu","local"]]},
+      {id:"geral",pergunta:"Se é geral, provavelmente é o roteador ou a operadora. Desligue o roteador da tomada por 30 segundos e ligue de novo. As luzes voltaram ao normal?",
+       opcoes:[["Voltou a funcionar","resolvido"],["Continua sem","operadora"]]},
+      {id:"operadora",fim:"Então o problema é da operadora ou do cabeamento. Abra um chamado com a operadora informando o horário em que caiu — e registre no suporte interno para acompanharmos. Quer ajuda com outra coisa?"},
+      {id:"local",pergunta:"Só no seu aparelho, então. Você está no cabo ou no Wi-Fi?",
+       opcoes:[["Cabo","cabo"],["Wi-Fi","wifi"]]},
+      {id:"cabo",pergunta:"Confira se o cabo está firme nas duas pontas e se a luzinha da placa de rede acende. Depois reinicie o computador. Resolveu?",
+       opcoes:[["Resolveu","resolvido"],["Não resolveu","escalar"]]},
+      {id:"wifi",pergunta:"Esqueça a rede nas configurações de Wi-Fi e conecte de novo digitando a senha. Também vale aproximar-se do roteador. Resolveu?",
+       opcoes:[["Resolveu","resolvido"],["Não resolveu","escalar"]]},
+      {id:"escalar",fim:"Certo, já eliminamos as causas simples. Vou escalar para o suporte N2 com tudo o que já testamos — isso acelera o atendimento. Mais alguma coisa?"},
+    ]},
+  senha:{titulo:"Senha / acesso",chaves:["senha","login","acesso","bloqueado","expirou"],
+    passos:[
+      {pergunta:"Você esqueceu a senha ou a conta foi bloqueada por tentativas erradas?",
+       opcoes:[["Esqueci a senha","esqueci"],["Conta bloqueada","bloqueada"]]},
+      {id:"esqueci",fim:"Use o link 'Esqueci minha senha' na tela de login e crie uma senha nova com pelo menos 12 caracteres, misturando letras, números e símbolo. Se o e-mail de recuperação não chegar em 5 minutos, me chama de novo."},
+      {id:"bloqueada",fim:"Contas bloqueiam por segurança após tentativas erradas e costumam liberar sozinhas em 15–30 minutos. Se for urgente, o suporte pode desbloquear manualmente após confirmar sua identidade."},
+    ]},
+  lento:{titulo:"Computador lento",chaves:["lento","travando","demora","congelando"],
+    passos:[
+      {pergunta:"Ele ficou lento de repente ou foi piorando aos poucos?",
+       opcoes:[["De repente","repente"],["Aos poucos","gradual"]]},
+      {id:"repente",pergunta:"Reinicie o computador (não só feche a tampa) e veja se melhora. Muitos travamentos são atualização ou processo preso. Melhorou?",
+       opcoes:[["Melhorou","resolvido"],["Continua lento","escalar"]]},
+      {id:"gradual",pergunta:"Abra o Gerenciador de Tarefas (Ctrl+Shift+Esc) e veja se disco ou memória estão em 100%. Estão?",
+       opcoes:[["Sim, 100%","escalar"],["Não, estão normais","escalar"]]},
+      {id:"escalar",fim:"Isso indica que vale uma análise mais funda: saúde do disco (SSD/HDD), memória e programas que iniciam com o Windows. Abrindo chamado para o suporte verificar presencialmente."},
+    ]},
+  impressora:{titulo:"Impressora",chaves:["impressora","imprimir","papel","toner"],
+    passos:[
+      {pergunta:"A impressora mostra algum erro no painel, ou simplesmente não imprime?",
+       opcoes:[["Mostra erro","erro"],["Não imprime nada","nada"]]},
+      {id:"erro",fim:"Anote o código/mensagem do painel. Se for papel atolado, desligue, retire o papel com calma no sentido da saída e religue. Se o erro persistir, passe o código ao suporte — ele identifica a peça exata."},
+      {id:"nada",pergunta:"Confira: impressora ligada, com papel, e selecionada como padrão no computador. A fila de impressão tem documentos presos?",
+       opcoes:[["Tem documento preso","fila"],["Fila vazia","escalar"]]},
+      {id:"fila",fim:"Cancele todos os documentos da fila, desligue a impressora por 30 segundos, religue e tente imprimir uma página de teste. Costuma resolver."},
+      {id:"escalar",fim:"Então pode ser driver ou rede da impressora. Escalando para o suporte com o que já foi verificado."},
+    ]},
+  email:{titulo:"E-mail / Outlook",chaves:["email","e-mail","outlook","não recebe","nao recebe"],
+    passos:[
+      {pergunta:"O problema é enviar, receber ou abrir o Outlook?",
+       opcoes:[["Não envia","envia"],["Não recebe","recebe"],["Não abre","abre"]]},
+      {id:"envia",fim:"Veja se a mensagem ficou na Caixa de Saída e se o anexo não passa de ~25 MB. Se houver erro de senha, atualize a senha nas configurações da conta."},
+      {id:"recebe",fim:"Confira a pasta de lixo eletrônico/spam e se a caixa não estourou o limite de armazenamento. Se só um remetente específico não chega, pode ser bloqueio do servidor — passe o endereço ao suporte."},
+      {id:"abre",fim:"Abra o Outlook em modo seguro (Win+R, digite outlook.exe /safe). Se abrir, o problema é um suplemento: desative em Arquivo → Opções → Suplementos."},
+    ]},
+};
+const chat=document.getElementById("chat"),atalhos=document.getElementById("atalhos");
+let fluxoAtual=null;
+function bolha(texto,classe="bot",opcoes){
+  const div=document.createElement("div");div.className="msg "+classe;div.textContent=texto;chat.appendChild(div);
+  if(opcoes){const caixa=document.createElement("div");caixa.className="opcoes";
+    opcoes.forEach(([rotulo,destino])=>{const b=document.createElement("button");b.textContent=rotulo;
+      b.onclick=()=>{caixa.remove();bolha(rotulo,"eu");avancar(destino)};caixa.appendChild(b)});
+    chat.appendChild(caixa);}
+  chat.scrollTop=chat.scrollHeight;
+}
+function avancar(destino){
+  if(destino==="resolvido"){bolha("Ótimo, resolvido! 🎉 Se voltar a acontecer, é só chamar. Posso ajudar em mais alguma coisa?");fluxoAtual=null;return}
+  const passo=fluxoAtual.passos.find(p=>p.id===destino);
+  if(!passo)return;
+  if(passo.fim){bolha(passo.fim);fluxoAtual=null}
+  else bolha(passo.pergunta,"bot",passo.opcoes);
+}
+function iniciar(chave){
+  fluxoAtual=FLUXOS[chave];
+  bolha(fluxoAtual.passos[0].pergunta,"bot",fluxoAtual.passos[0].opcoes);
+}
+function responder(texto){
+  const t=texto.toLowerCase();
+  for(const [chave,fluxo] of Object.entries(FLUXOS))
+    if(fluxo.chaves.some(c=>t.includes(c))){iniciar(chave);return}
+  bolha("Não identifiquei esse problema ainda. Posso ajudar com: internet, senha/acesso, computador lento, impressora e e-mail. Qual deles é o seu caso?");
+}
+Object.entries(FLUXOS).forEach(([chave,fluxo])=>{
+  const b=document.createElement("button");b.textContent=fluxo.titulo;
+  b.onclick=()=>{bolha(fluxo.titulo,"eu");iniciar(chave)};atalhos.appendChild(b);
+});
+document.getElementById("form").onsubmit=e=>{e.preventDefault();
+  const entrada=document.getElementById("entrada"),texto=entrada.value.trim();
+  if(!texto)return;bolha(texto,"eu");entrada.value="";setTimeout(()=>responder(texto),350);};
+bolha("Olá! Sou o assistente virtual do suporte de TI. Descreva o problema ou toque em um atalho abaixo que eu te guio passo a passo. 👇");
+</script>
+</body>
+</html>
