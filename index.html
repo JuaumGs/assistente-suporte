@@ -103,10 +103,15 @@ function iniciar(chave){
   fluxoAtual=FLUXOS[chave];
   bolha(fluxoAtual.passos[0].pergunta,"bot",fluxoAtual.passos[0].opcoes);
 }
+// Normaliza para comparar sem depender de acento, caixa ou hífen:
+// "SEM CONEXÃO", "sem conexao" e "wi fi"/"wi-fi" caem no mesmo fluxo.
+function normalizar(texto){
+  return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/-/g," ");
+}
 function responder(texto){
-  const t=texto.toLowerCase();
+  const t=normalizar(texto);
   for(const [chave,fluxo] of Object.entries(FLUXOS))
-    if(fluxo.chaves.some(c=>t.includes(c))){iniciar(chave);return}
+    if(fluxo.chaves.some(c=>t.includes(normalizar(c)))){iniciar(chave);return}
   bolha("Não identifiquei esse problema ainda. Posso ajudar com: internet, senha/acesso, computador lento, impressora e e-mail. Qual deles é o seu caso?");
 }
 Object.entries(FLUXOS).forEach(([chave,fluxo])=>{

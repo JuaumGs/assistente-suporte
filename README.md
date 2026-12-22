@@ -1,6 +1,6 @@
 # Assistente Virtual de Suporte de TI
 
-Chatbot de triagem de help desk em **JavaScript puro** (sem IA externa, sem bibliotecas): reconhece o problema por palavras-chave e conduz o usuário por uma **árvore de decisão de troubleshooting** — o mesmo roteiro que um analista N1 segue — resolvendo o simples na hora e escalando o resto já com o diagnóstico feito.
+Chatbot de triagem de help desk em **JavaScript puro** (sem IA externa, sem bibliotecas): reconhece o problema por palavras-chave — sem depender de acento, caixa ou hífen ("SEM CONEXAO" e "wi fi" também funcionam) — e conduz o usuário por uma **árvore de decisão de troubleshooting** — o mesmo roteiro que um analista N1 segue — resolvendo o simples na hora e escalando o resto já com o diagnóstico feito.
 
 ## Como ver
 
